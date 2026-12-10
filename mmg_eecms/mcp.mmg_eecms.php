@@ -2,9 +2,13 @@
 
 use MMG\ExpressionEngineMcp\Connections;
 use MMG\ExpressionEngineMcp\Media;
+use MMG\ExpressionEngineMcp\ReleaseUpdater;
+use MMG\ExpressionEngineMcp\SiteFiles;
 
 require_once __DIR__ . '/Connections.php';
 require_once __DIR__ . '/Media.php';
+require_once __DIR__ . '/SiteFiles.php';
+require_once __DIR__ . '/ReleaseUpdater.php';
 
 class Mmg_eecms_mcp
 {
@@ -130,6 +134,128 @@ class Mmg_eecms_mcp
         ];
     }
 
+    public function siteFiles()
+    {
+        $this->authorize();
+        $files = new SiteFiles();
+        $root = $this->queryString('root', 'web');
+        $path = $this->queryString('path', '');
+        $opened = $this->queryString('file', '');
+        $offset = $this->integer(ee()->input->get('offset')) ?? 0;
+        $listing = null;
+        $editor = null;
+        $error = null;
+        $notice = null;
+        try {
+            if (ee('Request')->method() === 'POST') {
+                $operation = $this->postedString('operation');
+                $target = $this->postedString('target');
+                switch ($operation) {
+                    case 'mkdir':
+                        $files->mkdir($root, $target);
+                        $notice = 'Directory created.';
+                        break;
+                    case 'save':
+                        $files->writeText($root, $target, $this->postedString('text'), $this->postedString('expected'));
+                        $opened = $target;
+                        $notice = 'File saved.';
+                        break;
+                    case 'move':
+                    case 'copy':
+                        $files->move($root, $this->postedString('source'), $target, $operation === 'copy', $this->postedString('expected'));
+                        $opened = $target;
+                        $notice = $operation === 'move' ? 'File moved.' : 'File copied.';
+                        break;
+                    case 'upload':
+                        $upload = $_FILES['upload'] ?? [];
+                        if (($upload['error'] ?? null) !== UPLOAD_ERR_OK || !is_string($upload['tmp_name'] ?? null)
+                            || !is_string($upload['name'] ?? null) || !is_uploaded_file($upload['tmp_name'])) {
+                            throw new \DomainException('Choose a text file within the upload limit.');
+                        }
+                        $text = file_get_contents($upload['tmp_name'], false, null, 0, SiteFiles::MAX_TEXT + 1);
+                        if ($text === false || strtolower(pathinfo($upload['name'], PATHINFO_EXTENSION)) === 'php') {
+                            throw new \DomainException('Upload a supported non-PHP text file.');
+                        }
+                        $opened = ($path === '' ? '' : $path . '/') . $upload['name'];
+                        $files->writeText($root, $opened, $text, '');
+                        $notice = 'File uploaded.';
+                        break;
+                    default:
+                        throw new \DomainException('Unknown file operation.');
+                }
+            }
+            if ($opened !== '') {
+                $editor = $files->readText($root, $opened);
+            }
+        } catch (\DomainException $exception) {
+            $error = $exception->getMessage();
+        } catch (\Throwable $exception) {
+            $error = 'The file operation failed. Check the directory before retrying.';
+        }
+        try {
+            $listing = $files->listing($root, $path, $offset);
+        } catch (\Throwable $exception) {
+            $error = 'This directory could not be opened.';
+        }
+        return [
+            'heading' => 'Site Files',
+            'body' => ee('View')->make('mmg_eecms:site_files')->render([
+                'roots' => array_keys($files->roots()), 'root' => $root, 'path' => $path, 'offset' => $offset,
+                'listing' => $listing, 'editor' => $editor, 'notice' => $notice, 'error' => $error,
+            ]),
+        ];
+    }
+
+    public function downloadSiteFile()
+    {
+        $this->authorize();
+        $root = $this->queryString('root', 'web');
+        $path = $this->queryString('file', '');
+        try {
+            $body = (new SiteFiles())->download($root, $path);
+        } catch (\Throwable $exception) {
+            show_error('This file is unavailable for download.', 404);
+            return;
+        }
+        header('Cache-Control: no-store');
+        header('Content-Type: application/octet-stream');
+        header('X-Content-Type-Options: nosniff');
+        header("Content-Disposition: attachment; filename*=UTF-8''" . rawurlencode(basename($path)));
+        echo $body;
+        exit;
+    }
+
+    public function releaseUpdates()
+    {
+        $this->authorize();
+        $updater = new ReleaseUpdater();
+        $error = null;
+        try {
+            if (ee('Request')->method() === 'POST') {
+                $operation = $this->postedString('operation');
+                if ($operation === 'configure') {
+                    $updater->configure(ee()->input->post('automatic') === 'y');
+                    $state = $updater->settings();
+                } elseif (in_array($operation, ['check', 'install'], true)) {
+                    $state = $updater->run($operation);
+                } else {
+                    throw new \DomainException('Unknown update operation.');
+                }
+            } else {
+                $state = $updater->run('automatic');
+            }
+        } catch (\Throwable $exception) {
+            $state = $updater->settings();
+            $error = 'The release updater could not complete this request.';
+        }
+        return [
+            'heading' => 'GitHub Updates',
+            'body' => ee('View')->make('mmg_eecms:release_updates')->render([
+                'state' => $state, 'ready' => $updater->ready(), 'error' => $error,
+            ]),
+        ];
+    }
+
     private function authorize(): void
     {
         if (!ee('Permission')->isSuperAdmin()) {
@@ -143,5 +269,20 @@ class Mmg_eecms_mcp
     {
         $result = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 1000000]]);
         return $result === false ? null : $result;
+    }
+
+    private function postedString(string $name): string
+    {
+        $value = ee()->input->post($name);
+        if (!is_string($value)) {
+            throw new \DomainException('A required file parameter is missing.');
+        }
+        return $value;
+    }
+
+    private function queryString(string $name, string $default): string
+    {
+        $value = ee()->input->get($name);
+        return is_string($value) ? $value : $default;
     }
 }

@@ -8,6 +8,7 @@ require_once __DIR__ . '/Connections.php';
 require_once __DIR__ . '/EditorialText.php';
 require_once __DIR__ . '/Content.php';
 require_once __DIR__ . '/Media.php';
+require_once __DIR__ . '/SiteFiles.php';
 require_once __DIR__ . '/Protocol.php';
 
 class Mmg_eecms

@@ -8,7 +8,8 @@ final class Connections
     private const METADATA = 'id, label, scope, created_at, expires_at, rotated_at, revoked_at';
 
     public const DELEGABLE_SCOPES = ['read', 'edit', 'manage_connections'];
-    public const SCOPES = ['read', 'edit', 'manage_connections', 'edit_templates', 'files_read', 'files_upload'];
+    public const SCOPES = ['read', 'edit', 'manage_connections', 'edit_templates', 'files_read', 'files_upload',
+        'site_files_read', 'site_files_edit'];
 
     private $siteId;
 

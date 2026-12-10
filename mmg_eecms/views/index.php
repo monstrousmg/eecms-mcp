@@ -2,7 +2,9 @@
 defined('BASEPATH') || exit;
 $esc = static function ($value) { return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); };
 ?>
-<p><a href="<?= $esc(ee('CP/URL')->make('addons/settings/mmg_eecms/files')->compile()) ?>">MCP File Manager</a></p>
+<p><a href="<?= $esc(ee('CP/URL')->make('addons/settings/mmg_eecms/files')->compile()) ?>">EE Media</a></p>
+<p><a href="<?= $esc(ee('CP/URL')->make('addons/settings/mmg_eecms/site-files')->compile()) ?>">Site Files</a></p>
+<p><a href="<?= $esc(ee('CP/URL')->make('addons/settings/mmg_eecms/release-updates')->compile()) ?>">GitHub Updates</a></p>
 <p>Endpoint <code><?= $esc($endpoint) ?></code></p>
 <?php if ($error !== null): ?>
     <p role="alert"><?= $esc($error) ?></p>
@@ -27,6 +29,8 @@ $esc = static function ($value) { return htmlspecialchars((string) $value, ENT_Q
             <option value="edit_templates">Read content and edit template source</option>
             <option value="files_read">List and read files</option>
             <option value="files_upload">Upload new images</option>
+            <option value="site_files_read">Browse site directories and read supported text files</option>
+            <option value="site_files_edit">Browse site directories and edit CSS or text files</option>
             <option value="manage_connections">Manage connections and issue credentials</option>
         </select>
     </label>

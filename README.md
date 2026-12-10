@@ -4,7 +4,7 @@ By **Monstrous Media Group**.
 
 This third-party ExpressionEngine add-on exposes a private Streamable HTTP MCP endpoint and a connection manager in the control panel. It was tested against a local EE 6.4.17 installation. Everest runs that release. GEF and the other sites need separate version and add-on checks.
 
-Version 0.2.0 adds an MCP File Manager and scopes for image access and template source. Existing content edit tokens no longer grant access to template source or edits. Use a dedicated template token from the control panel for those workflows.
+Version 0.3.0 adds Site Files and signed GitHub updates. Existing content edit tokens do not grant access to template source or edits. Use a dedicated template token from the control panel for those workflows.
 
 ## Install on an authorized site
 
@@ -33,16 +33,44 @@ Use the URL shown by the installed add-on. The endpoint expects HTTPS and uses J
 | `edit_templates` | Read tools with template, snippet, and global variable source, plus `ee_update` for templates |
 | `files_read` | `ee_file_destinations`, `ee_file_list`, `ee_file_read` |
 | `files_upload` | `ee_file_destinations`, `ee_file_upload` |
+| `site_files_read` | `ee_site_file_roots`, `ee_site_file_list`, `ee_site_file_read` |
+| `site_files_edit` | Site file read tools and `ee_site_file_write` for CSS, Markdown, and plain text |
 
 Each connection has a label, site, scope, and expiry of 1 to 365 days. Token creation and rotation return the secret once. EE stores a SHA-256 hash of each randomly generated token. Connection lists omit token secrets and hashes. Rotation replaces the secret immediately and preserves the connection ID and scope. A token can be revoked independently of all other tokens. Use control-panel settings to recover access if a replacement token is lost. The management scope can issue read, content edit, and connection management credentials. File and template connections can only be issued, rotated, or revoked by a super admin in the control panel. Treat MCP responses from token creation and rotation as credentials.
 
 Control-panel connection settings require a super admin. Token authentication is separate from EE member and browser sessions. Uninstalling MMG MCP removes its registered action and deletes the connection table for that EE installation.
 
-## MCP File Manager
+## Site Files
 
-Open **Add-Ons → MMG MCP → MCP File Manager** as a super admin. Select an EE upload destination, browse existing records, upload a new image, or open a record in EE's file editor. The MCP scopes allow automated image uploads and retrieval to be granted separately. The file manager uses site-local upload destinations physically under `images/uploads` or the legacy `images/uploads_users` in the current site's webroot. It does not expose server directory trees, system files, configuration, or PHP.
+Open **Add-Ons → MMG MCP → Site Files**. The filesystem explorer starts at the public web root or the ExpressionEngine installation directory. Browse folders, open source files, download supported files, create folders and text files, upload text files, and copy, move, or rename editable text files. Saving compares the original SHA-256 revision and replaces the file atomically. New files and copies cannot overwrite an existing path.
+
+Additional hosting folders can be registered by the server administrator in EE configuration:
+
+```php
+$config['mmg_mcp_site_file_roots'] = [
+    'hosting-work' => '/absolute/path/to/a/dedicated/hosting/folder',
+];
+```
+
+Only register dedicated web project folders. Hidden files, credential names, database dumps, add-on internals, symlinks, and hard links are restricted. PHP source can be opened by super admins. An administrator can opt into editing PHP in the browser by setting `$config['mmg_mcp_allow_php_file_edits'] = 'y';`. PHP edits have the same effect as PHP edits through the hosting panel. MCP tokens cannot read or edit executable source. Site Files has no shell, permission changes, permanent delete, trash, or archive extraction.
+
+## EE Media
+
+Open **Add-Ons → MMG MCP → EE Media** as a super admin. Select an EE upload destination, browse existing records, upload a new image, or open a record in EE's file editor. The MCP scopes allow automated image uploads and retrieval to be granted separately. The file manager uses site-local upload destinations physically under `images/uploads` or the legacy `images/uploads_users` in the current site's webroot. It does not expose server directory trees, system files, configuration, or PHP.
 
 The image tools require PHP GD with JPEG, PNG, or WebP support for the selected format. They validate format and dimensions, decode and re-encode images, and limit both original and normalized sizes to 4 MiB. Normalization strips image metadata and may change compression and appearance. Uploads respect the destination's configured size and dimension limits, register the new image with EE, and assign a unique name. Existing files are never overwritten. Kept file IDs can be used with EE's native editor. MCP image replacement, rename, move, and deletion are outside this release.
+
+## GitHub updates
+
+Open **Add-Ons → MMG MCP → GitHub Updates** to check releases, manually install a verified update, or turn on automatic installation. Checks run at most once a day on visits to that screen or when the optional EE CLI scheduled command runs:
+
+```sh
+php /path/to/system/ee/eecli.php mmg:eecms-release-update
+```
+
+Automatic installation defaults to off. The private repository requires a GitHub token restricted to Contents read access on `monstrousmg/eecms-mcp`. Set `MMG_EECMS_GITHUB_TOKEN` in the server environment or `mmg_eecms_github_token` in private EE configuration. Do not place it in source control or chat. PHP cURL, OpenSSL, and Zip are required. The updater verifies the signature and package digest against the bundled release key, rejects unrecognized archive entries, and keeps the previous add-on directory. Releases that require database or action migrations must use a supervised EE upgrade.
+
+Maintainers build the signed update assets with `python3 scripts/build-release.py /path/to/output --key /private/path/to/release-key.pem --schema-compatible`. Keep the signing key outside the repository and hosting account. Use `--schema-compatible` only for releases that require no EE schema or action changes. Include the signed manifest, signature, and updater ZIP on the versioned GitHub release. The separately generated manual installation ZIP includes this README.
 
 ## Security boundaries
 
