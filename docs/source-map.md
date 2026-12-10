@@ -18,9 +18,10 @@ Start with the [README](../README.md) for download and installation instructions
 | [`ReleaseUpdater.php`](../mmg_eecms/ReleaseUpdater.php) | Signed GitHub update checks and installation. |
 | [`release-public-key.pem`](../mmg_eecms/release-public-key.pem) | Public key bundled with the add-on to verify releases. |
 | [`Commands/`](../mmg_eecms/Commands/) | EE CLI release-check command. |
-| [`views/index.php`](../mmg_eecms/views/index.php) | Connections and navigation. |
-| [`views/site_files.php`](../mmg_eecms/views/site_files.php) | Site Files settings page. |
-| [`views/files.php`](../mmg_eecms/views/files.php) | EE Media settings page. |
-| [`views/release_updates.php`](../mmg_eecms/views/release_updates.php) | GitHub Updates settings page. |
+| [`views/dashboard.php`](../mmg_eecms/views/dashboard.php) | Settings page shell and local asset links. |
+| [`views/`](../mmg_eecms/views/) | Basic settings pages available with JavaScript disabled. |
+| [`admin/src/main.jsx`](../admin/src/main.jsx) | Connections, Site Files, EE Media, and GitHub Updates screens. |
+| [`admin/src/components.jsx`](../admin/src/components.jsx) | Shared Radix controls, form layout, tables, and dialogs. |
+| [`mmg_eecms/assets/`](../mmg_eecms/assets/) | Generated settings bundle included in the installer. |
 | [`scripts/build-release.py`](../scripts/build-release.py) | Packages source and produces the signed release assets. |
 | [`tests/`](../tests/) | Regression checks for maintainers. |

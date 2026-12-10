@@ -68,7 +68,7 @@ class Mmg_eecms_mcp
         $formAction = ee('CP/URL')->make('addons/settings/mmg_eecms');
         return [
             'heading' => 'MCP Connections',
-            'body' => ee('View')->make('mmg_eecms:index')->render([
+            'body' => $this->dashboard('connections', 'index', [
                 'formAction' => $formAction->compile(),
                 'endpoint' => $endpoint,
                 'rows' => $store->list($offset),
@@ -122,8 +122,8 @@ class Mmg_eecms_mcp
             $error = 'The file request failed. Refresh the listing before retrying.';
         }
         return [
-            'heading' => 'MCP File Manager',
-            'body' => ee('View')->make('mmg_eecms:files')->render([
+            'heading' => 'EE Media',
+            'body' => $this->dashboard('media', 'files', [
                 'destinations' => $destinations,
                 'destinationOffset' => $destinationOffset,
                 'listing' => $listing,
@@ -199,7 +199,7 @@ class Mmg_eecms_mcp
         }
         return [
             'heading' => 'Site Files',
-            'body' => ee('View')->make('mmg_eecms:site_files')->render([
+            'body' => $this->dashboard('siteFiles', 'site_files', [
                 'roots' => array_keys($files->roots()), 'root' => $root, 'path' => $path, 'offset' => $offset,
                 'listing' => $listing, 'editor' => $editor, 'notice' => $notice, 'error' => $error,
             ]),
@@ -250,10 +250,49 @@ class Mmg_eecms_mcp
         }
         return [
             'heading' => 'GitHub Updates',
-            'body' => ee('View')->make('mmg_eecms:release_updates')->render([
+            'body' => $this->dashboard('updates', 'release_updates', [
                 'state' => $state, 'ready' => $updater->ready(), 'error' => $error,
             ]),
         ];
+    }
+
+    public function dashboardAsset($asset = '')
+    {
+        $this->authorize();
+        $files = [
+            'stylesheet' => ['admin.css.php', 'text/css; charset=utf-8'],
+            'javascript' => ['admin.js.php', 'text/javascript; charset=utf-8'],
+        ];
+        $entry = $files[$asset] ?? null;
+        $path = $entry === null ? null : __DIR__ . '/assets/' . $entry[0];
+        if ($path === null || !is_file($path)) {
+            show_error('Settings asset unavailable.', 404);
+            return;
+        }
+        header('Content-Type: ' . $entry[1]);
+        header('X-Content-Type-Options: nosniff');
+        echo require $path;
+        exit;
+    }
+
+    private function dashboard(string $page, string $fallback, array $data): string
+    {
+        $base = 'addons/settings/mmg_eecms';
+        $urls = [
+            'connections' => ee('CP/URL')->make($base)->compile(),
+            'siteFiles' => ee('CP/URL')->make($base . '/site-files')->compile(),
+            'media' => ee('CP/URL')->make($base . '/files')->compile(),
+            'updates' => ee('CP/URL')->make($base . '/release-updates')->compile(),
+            'editFile' => ee('CP/URL')->make('files/file/view')->compile(),
+            'download' => ee('CP/URL')->make($base . '/download-site-file')->compile(),
+        ];
+        $version = ee('Addon')->get('mmg_eecms')->getVersion();
+        return ee('View')->make('mmg_eecms:dashboard')->render([
+            'payload' => ['page' => $page, 'data' => $data, 'urls' => $urls, 'csrf' => CSRF_TOKEN],
+            'css' => ee('CP/URL')->make($base . '/dashboard-asset/stylesheet', ['v' => $version])->compile(),
+            'js' => ee('CP/URL')->make($base . '/dashboard-asset/javascript', ['v' => $version])->compile(),
+            'fallback' => ee('View')->make('mmg_eecms:' . $fallback)->render($data),
+        ]);
     }
 
     private function authorize(): void

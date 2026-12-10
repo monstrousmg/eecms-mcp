@@ -6,9 +6,11 @@ This third-party ExpressionEngine add-on exposes a private Streamable HTTP MCP e
 
 Version 0.3.0 adds Site Files and signed GitHub updates. Existing content edit tokens do not grant access to template source or edits. Use a dedicated template token from the control panel for those workflows.
 
+Version 0.4.0 updates the four settings screens with locally bundled React, Radix UI, Tailwind, Lucide icons, and Sonner notifications. The add-on still uses ExpressionEngine’s existing permissions and form processing.
+
 ## Which file do I download?
 
-For a manual install or upgrade, use [mmg-expressionengine-mcp-0.3.0.zip](https://github.com/monstrousmg/eecms-mcp/releases/download/v0.3.0/mmg-expressionengine-mcp-0.3.0.zip). It contains the `mmg_eecms/` add-on directory and this README.
+For a manual install or upgrade, use the `mmg-expressionengine-mcp-<version>.zip` asset from the [latest GitHub release](https://github.com/monstrousmg/eecms-mcp/releases/latest). It contains the `mmg_eecms/` add-on directory and this README.
 
 | Release file | Purpose |
 | --- | --- |
@@ -23,11 +25,13 @@ For a manual install or upgrade, use [mmg-expressionengine-mcp-0.3.0.zip](https:
 | Path | Purpose |
 | --- | --- |
 | [`mmg_eecms/`](mmg_eecms/) | The ExpressionEngine add-on. |
-| [`mmg_eecms/views/`](mmg_eecms/views/) | Settings screens in the ExpressionEngine control panel. |
-| [`scripts/build-release.py`](scripts/build-release.py) | Builds the installer and signs the update assets. |
-| [`tests/`](tests/) | Regression checks for the add-on. |
+| [`mmg_eecms/views/`](mmg_eecms/views/) | Server-rendered settings shell and basic settings pages. |
+| [`admin/`](https://github.com/monstrousmg/eecms-mcp/tree/main/admin) | Source and locked dependencies for the interactive settings screens. |
+| [`mmg_eecms/assets/`](mmg_eecms/assets/) | Compiled CSS and JavaScript served by the add-on. |
+| [`scripts/build-release.py`](https://github.com/monstrousmg/eecms-mcp/blob/main/scripts/build-release.py) | Builds the installer and signs the update assets. |
+| [`tests/`](https://github.com/monstrousmg/eecms-mcp/tree/main/tests) | Regression checks for the add-on. |
 
-See the [file-by-file source guide](docs/source-map.md) for the controller, endpoint, filesystem, and updater files.
+See the [file-by-file source guide](https://github.com/monstrousmg/eecms-mcp/blob/main/docs/source-map.md) for the controller, endpoint, filesystem, and updater files.
 
 ## Install or upgrade
 
@@ -94,6 +98,8 @@ php /path/to/system/ee/eecli.php mmg:eecms-release-update
 Automatic installation defaults to off. The private repository requires a GitHub token restricted to Contents read access on `monstrousmg/eecms-mcp`. Set `MMG_EECMS_GITHUB_TOKEN` in the server environment or `mmg_eecms_github_token` in private EE configuration. Do not place it in source control or chat. PHP cURL, OpenSSL, and Zip are required. The updater verifies the signature and package digest against the bundled release key, rejects unrecognized archive entries, and keeps the previous add-on directory. Releases that require database or action migrations must use a supervised EE upgrade.
 
 Maintainers build the signed update assets with `python3 scripts/build-release.py /path/to/output --key /private/path/to/release-key.pem --schema-compatible`. Keep the signing key outside the repository and hosting account. Use `--schema-compatible` only for releases that require no EE schema or action changes. Include the signed manifest, signature, and updater ZIP on the versioned GitHub release. The separately generated manual installation ZIP includes this README.
+
+After changing a settings screen, run `npm ci && npm run build` from `admin/` and commit the generated files in `mmg_eecms/assets/` before packaging the release. The installer includes the generated assets so the hosting server needs PHP only.
 
 ## Security boundaries
 

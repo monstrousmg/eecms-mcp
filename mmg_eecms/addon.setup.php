@@ -4,7 +4,7 @@ return [
     'author' => 'Monstrous Media Group',
     'name' => 'MMG MCP',
     'description' => 'Private ExpressionEngine MCP connections',
-    'version' => '0.3.0',
+    'version' => '0.4.0',
     'namespace' => 'MMG\\ExpressionEngineMcp',
     'settings_exist' => true,
     'commands' => [
