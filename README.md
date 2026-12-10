@@ -6,10 +6,33 @@ This third-party ExpressionEngine add-on exposes a private Streamable HTTP MCP e
 
 Version 0.3.0 adds Site Files and signed GitHub updates. Existing content edit tokens do not grant access to template source or edits. Use a dedicated template token from the control panel for those workflows.
 
-## Install on an authorized site
+## Which file do I download?
+
+For a manual install or upgrade, use [mmg-expressionengine-mcp-0.3.0.zip](https://github.com/monstrousmg/eecms-mcp/releases/download/v0.3.0/mmg-expressionengine-mcp-0.3.0.zip). It contains the `mmg_eecms/` add-on directory and this README.
+
+| Release file | Purpose |
+| --- | --- |
+| `mmg-expressionengine-mcp-<version>.zip` | Manual installer. |
+| `mmg-eecms-release.zip` | Add-on archive used by the built-in updater. |
+| `mmg-eecms-manifest.json` | Release version, checksum, and compatibility information for the updater. |
+| `mmg-eecms-manifest.sig` | Signature used to verify the update. |
+| GitHub **Source code** ZIP and tarball | Complete repository snapshots for developers. |
+
+## Where things live
+
+| Path | Purpose |
+| --- | --- |
+| [`mmg_eecms/`](mmg_eecms/) | The ExpressionEngine add-on. |
+| [`mmg_eecms/views/`](mmg_eecms/views/) | Settings screens in the ExpressionEngine control panel. |
+| [`scripts/build-release.py`](scripts/build-release.py) | Builds the installer and signs the update assets. |
+| [`tests/`](tests/) | Regression checks for the add-on. |
+
+See the [file-by-file source guide](docs/source-map.md) for the controller, endpoint, filesystem, and updater files.
+
+## Install or upgrade
 
 1. Copy the `mmg_eecms` directory into the site's configured third-party add-ons directory, normally `system/user/addons/`. Preserve the directory name. ExpressionEngine reserves the `_mcp` suffix for control-panel action handlers.
-2. In the EE control panel, open **Add-Ons**, install **MMG MCP**, and open its settings as a super admin. The settings page shows the HTTPS MCP URL with the action ID assigned by EE.
+2. On a new site, open **Add-Ons** and install **MMG MCP**. On an existing installation, replace the add-on files from the package and apply the version under **Add-Ons → Updates**. Open **MMG MCP → Settings** as a super admin. The settings page shows the HTTPS MCP URL assigned by ExpressionEngine.
 3. Create a short-lived **Read content** connection and verify that a client can initialize, list tools, and read an entry. Create separate connections for chats that need content editing or credential management.
 4. Store each returned token in the client's credential store. Send it in `Authorization: Bearer <token>`. If valid tokens return 401, verify that the host forwards Authorization to PHP and that the connection belongs to the site being called.
 
