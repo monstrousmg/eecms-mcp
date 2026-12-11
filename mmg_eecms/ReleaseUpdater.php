@@ -31,7 +31,7 @@ final class ReleaseUpdater
 
     public function ready(): bool
     {
-        return $this->token() !== '' && function_exists('curl_init') && function_exists('openssl_verify') && class_exists('ZipArchive');
+        return function_exists('curl_init') && function_exists('openssl_verify') && class_exists('ZipArchive');
     }
 
     public function configure(bool $automatic): void
@@ -119,7 +119,8 @@ final class ReleaseUpdater
             }
         }
         $manifest = self::verifyManifest(
-            $this->asset($ids['manifest'], 4096), $this->asset($ids['signature'], 1024),
+            $this->asset($ids['manifest'], $parts[1], self::UPDATES['manifest'], 4096),
+            $this->asset($ids['signature'], $parts[1], self::UPDATES['signature'], 1024),
             file_get_contents(__DIR__ . '/release-public-key.pem')
         );
         if ($manifest['version'] !== $parts[1]) {
@@ -128,16 +129,20 @@ final class ReleaseUpdater
         return array_merge($manifest, ['archive_id' => $ids['archive']]);
     }
 
-    private function asset(int $id, int $limit): string
+    private function asset(int $id, string $version, string $name, int $limit): string
     {
+        if ($this->token() === '') {
+            $url = 'https://github.com/' . self::REPOSITORY . '/releases/download/v' . rawurlencode($version) . '/' . rawurlencode($name);
+            return $this->request($url, $limit, true, 'public');
+        }
         return $this->request('https://api.github.com/repos/' . self::REPOSITORY . '/releases/assets/' . $id, $limit, true);
     }
 
-    private function request(string $url, int $limit, bool $asset = false): string
+    private function request(string $url, int $limit, bool $asset = false, string $origin = 'api'): string
     {
-        $response = $this->fetch($url, $limit, $asset, true);
+        $response = $this->fetch($url, $limit, $asset, $origin);
         if ($asset && in_array($response['status'], [301, 302, 303, 307, 308], true)) {
-            $response = $this->fetch($response['redirect'], $limit, true, false);
+            $response = $this->fetch($response['redirect'], $limit, true, 'cdn');
         }
         if ($response['status'] !== 200) {
             throw new \DomainException('GitHub did not return the requested release. Check repository read access.');
@@ -145,17 +150,25 @@ final class ReleaseUpdater
         return $response['body'];
     }
 
-    private function fetch(string $url, int $limit, bool $asset, bool $authenticate): array
+    private function fetch(string $url, int $limit, bool $asset, string $origin): array
     {
         $parts = parse_url($url);
-        $hosts = $authenticate ? ['api.github.com'] : ['release-assets.githubusercontent.com', 'objects.githubusercontent.com'];
+        $allowedHosts = [
+            'api' => ['api.github.com'],
+            'public' => ['github.com'],
+            'cdn' => ['release-assets.githubusercontent.com', 'objects.githubusercontent.com'],
+        ];
+        $hosts = $allowedHosts[$origin] ?? [];
         if (($parts['scheme'] ?? null) !== 'https' || !in_array($parts['host'] ?? '', $hosts, true)
             || isset($parts['user']) || isset($parts['pass']) || (isset($parts['port']) && $parts['port'] !== 443)) {
             throw new \DomainException('GitHub returned an unsupported release asset URL.');
         }
         $headers = ['Accept: ' . ($asset ? 'application/octet-stream' : 'application/vnd.github+json')];
-        if ($authenticate) {
-            $headers[] = 'Authorization: Bearer ' . $this->token();
+        if ($origin === 'api') {
+            $token = $this->token();
+            if ($token !== '') {
+                $headers[] = 'Authorization: Bearer ' . $token;
+            }
             $headers[] = 'X-GitHub-Api-Version: 2022-11-28';
         }
         $body = '';
@@ -195,7 +208,7 @@ final class ReleaseUpdater
 
     private function apply(array $release): void
     {
-        $archive = $this->asset($release['archive_id'], 4194304);
+        $archive = $this->asset($release['archive_id'], $release['version'], self::UPDATES['archive'], 4194304);
         if (!hash_equals($release['sha256'], hash('sha256', $archive))) {
             throw new \DomainException('The release archive does not match the signed checksum.');
         }

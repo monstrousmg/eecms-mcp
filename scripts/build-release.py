@@ -55,6 +55,8 @@ def build(output, key, compatible):
         for path, body in contents.items():
             add(manual, path, body)
         add(manual, 'README.md', git('show', 'HEAD:README.md'))
+        add(manual, 'LICENSE', git('show', 'HEAD:LICENSE'))
+        add(manual, 'THIRD-PARTY-NOTICES.txt', git('show', 'HEAD:THIRD-PARTY-NOTICES.txt'))
 
 
 if __name__ == '__main__':

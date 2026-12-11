@@ -260,7 +260,7 @@ function Updates({ data, urls, csrf }) {
   const { state, ready } = data;
   return <>
     <Section title="Release status" detail={state.checked > 0 ? 'Last checked ' + date.format(state.checked * 1000) + ' UTC' : 'No release check yet'}>
-      {!ready && <Notice>Configure a read-only GitHub credential and PHP cURL, OpenSSL, and ZIP support to check for releases.</Notice>}
+      {!ready && <Notice>Enable PHP cURL, OpenSSL, and ZIP support to check for releases.</Notice>}
       {state.message && <p className="mmg-m-0 mmg-text-sm">{state.message}</p>}
       <Form action={urls.updates} csrf={csrf}>
         <Actions>

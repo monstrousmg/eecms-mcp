@@ -20,7 +20,7 @@ class CommandMmgEecmsReleaseUpdate extends Cli
         require_once dirname(__DIR__) . '/ReleaseUpdater.php';
         $updater = new ReleaseUpdater();
         if (!$updater->ready()) {
-            $this->info('Configure the GitHub release credential and required PHP extensions.');
+            $this->info('Enable PHP cURL, OpenSSL, and ZIP support to check for releases.');
             return;
         }
         $state = $updater->run('automatic');

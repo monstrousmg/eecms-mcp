@@ -1,16 +1,16 @@
 # MMG ExpressionEngine MCP
 
-By **Monstrous Media Group**.
+Copyright (c) 2026 **Monstrous Media Group**. Released under the [MIT License](LICENSE). The settings interface includes [third-party notices](THIRD-PARTY-NOTICES.txt).
 
-This third-party ExpressionEngine add-on exposes a private Streamable HTTP MCP endpoint and a connection manager in the control panel. It was tested against a local EE 6.4.17 installation. Everest runs that release. GEF and the other sites need separate version and add-on checks.
+This third-party ExpressionEngine add-on exposes a private Streamable HTTP MCP endpoint and a connection manager in the control panel. Tested against ExpressionEngine 6.4.17.
 
 Version 0.3.0 adds Site Files and signed GitHub updates. Existing content edit tokens do not grant access to template source or edits. Use a dedicated template token from the control panel for those workflows.
 
-Version 0.4.0 updates the four settings screens with locally bundled React, Radix UI, Tailwind, Lucide icons, and Sonner notifications. The add-on still uses ExpressionEngine’s existing permissions and form processing.
+Version 0.4.1 enables signed updates from the public GitHub repository without a token. Version 0.4.0 updates the four settings screens with locally bundled React, Radix UI, Tailwind, Lucide icons, and Sonner notifications. The add-on still uses ExpressionEngine’s existing permissions and form processing.
 
 ## Which file do I download?
 
-For a manual install or upgrade, use the `mmg-expressionengine-mcp-<version>.zip` asset from the [latest GitHub release](https://github.com/monstrousmg/eecms-mcp/releases/latest). It contains the `mmg_eecms/` add-on directory and this README.
+For a manual install or upgrade, use the `mmg-expressionengine-mcp-<version>.zip` asset from the [latest GitHub release](https://github.com/monstrousmg/eecms-mcp/releases/latest). It contains the `mmg_eecms/` add-on directory and the README, license, and third-party notices.
 
 | Release file | Purpose |
 | --- | --- |
@@ -43,9 +43,9 @@ See the [file-by-file source guide](https://github.com/monstrousmg/eecms-mcp/blo
 Example client configuration using a bearer token from the environment:
 
 ```toml
-[mcp_servers.everest]
-url = "https://www.everestusa.net/index.php?ACT=REPLACE_WITH_ACTION_ID"
-bearer_token_env_var = "EVEREST_EE_MCP_TOKEN"
+[mcp_servers.expressionengine]
+url = "https://www.example.com/index.php?ACT=REPLACE_WITH_ACTION_ID"
+bearer_token_env_var = "EXPRESSIONENGINE_MCP_TOKEN"
 ```
 
 Use the URL shown by the installed add-on. The endpoint expects HTTPS and uses JSON responses. It supports MCP versions 2025-03-26, 2025-06-18, and 2025-11-25.
@@ -95,7 +95,7 @@ Open **Add-Ons → MMG MCP → GitHub Updates** to check releases, manually inst
 php /path/to/system/ee/eecli.php mmg:eecms-release-update
 ```
 
-Automatic installation defaults to off. The private repository requires a GitHub token restricted to Contents read access on `monstrousmg/eecms-mcp`. Set `MMG_EECMS_GITHUB_TOKEN` in the server environment or `mmg_eecms_github_token` in private EE configuration. Do not place it in source control or chat. PHP cURL, OpenSSL, and Zip are required. The updater verifies the signature and package digest against the bundled release key, rejects unrecognized archive entries, and keeps the previous add-on directory. Releases that require database or action migrations must use a supervised EE upgrade.
+Automatic installation defaults to off. Version 0.4.1 and later can download public GitHub releases without a token. Upgrade older installations manually once to switch to token-free updates. Deployments that use a repository read token can still set `MMG_EECMS_GITHUB_TOKEN` in the server environment or `mmg_eecms_github_token` in private EE configuration. PHP cURL, OpenSSL, and Zip are required. The updater verifies the signature and package digest against the bundled release key, rejects unrecognized archive entries, and keeps the previous add-on directory. Releases that require database or action migrations must use a supervised EE upgrade.
 
 Maintainers build the signed update assets with `python3 scripts/build-release.py /path/to/output --key /private/path/to/release-key.pem --schema-compatible`. Keep the signing key outside the repository and hosting account. Use `--schema-compatible` only for releases that require no EE schema or action changes. Include the signed manifest, signature, and updater ZIP on the versioned GitHub release. The separately generated manual installation ZIP includes this README.
 
