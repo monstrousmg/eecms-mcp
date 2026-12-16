@@ -9,6 +9,7 @@ require_once __DIR__ . '/EditorialText.php';
 require_once __DIR__ . '/Content.php';
 require_once __DIR__ . '/Media.php';
 require_once __DIR__ . '/SiteFiles.php';
+require_once __DIR__ . '/SiteSettings.php';
 require_once __DIR__ . '/Protocol.php';
 
 class Mmg_eecms
@@ -48,7 +49,8 @@ class Mmg_eecms
             $this->respond(401, ['error' => 'A valid MCP connection is required.']);
         }
         $protocol = new Protocol($connections);
-        $limit = $actor['scope'] === 'files_upload' ? Media::MAX_ENCODED + 4096 : 600000;
+        $limit = in_array($actor['scope'], ['files_upload', Connections::SUPER_ADMIN], true)
+            ? Media::MAX_ENCODED + 4096 : 600000;
         $body = file_get_contents('php://input', false, null, 0, $limit + 1);
         if ($body === false || strlen($body) > $limit) {
             $this->respond(413, ['error' => 'Request is too large.']);

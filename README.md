@@ -6,7 +6,7 @@ This third-party ExpressionEngine add-on exposes a private Streamable HTTP MCP e
 
 Version 0.3.0 adds Site Files and signed GitHub updates. Existing content edit tokens do not grant access to template source or edits. Use a dedicated template token from the control panel for those workflows.
 
-Version 0.4.1 enables signed updates from the public GitHub repository without a token. Version 0.4.0 updates the four settings screens with locally bundled React, Radix UI, Tailwind, Lucide icons, and Sonner notifications. The add-on still uses ExpressionEngine’s existing permissions and form processing.
+Version 0.5.0 adds a member-bound Super Admin connection and tools to read and update supported site preferences. Upgrade it through ExpressionEngine’s **Add-Ons → Updates** screen to apply the database migration. Version 0.4.1 introduced signed updates from the public GitHub repository without a token.
 
 ## Which file do I download?
 
@@ -62,6 +62,11 @@ Use the URL shown by the installed add-on. The endpoint expects HTTPS and uses J
 | `files_upload` | `ee_file_destinations`, `ee_file_upload` |
 | `site_files_read` | `ee_site_file_roots`, `ee_site_file_list`, `ee_site_file_read` |
 | `site_files_edit` | Site file read tools and `ee_site_file_write` for CSS, Markdown, and plain text |
+| `super_admin` | All supported MCP tools in a single connection, plus `ee_get_site_settings` and `ee_update_site_setting` |
+
+A Super Admin creates their own connection in **MMG MCP → Connections** while signed in to ExpressionEngine. The token is tied to their member account and authenticates only while that member remains an active Super Admin. Only its owner can rotate it in the control panel. Any Super Admin can revoke it there. MCP connection management can issue and manage delegated content and connection-management credentials.
+
+The settings tools cover default timezone, date and time formatting, update-check preference, emoticons, category parent assignment, cache clearing on new posts, and comments. Settings writes compare against the current value and use ExpressionEngine’s site preference storage. The control panel remains the place to manage members and roles, install or uninstall add-ons, and change settings outside the MCP tool list.
 
 Each connection has a label, site, scope, and expiry of 1 to 365 days. Token creation and rotation return the secret once. EE stores a SHA-256 hash of each randomly generated token. Connection lists omit token secrets and hashes. Rotation replaces the secret immediately and preserves the connection ID and scope. A token can be revoked independently of all other tokens. Use control-panel settings to recover access if a replacement token is lost. The management scope can issue read, content edit, and connection management credentials. File and template connections can only be issued, rotated, or revoked by a super admin in the control panel. Treat MCP responses from token creation and rotation as credentials.
 

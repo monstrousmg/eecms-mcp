@@ -32,8 +32,10 @@ $esc = static function ($value) { return htmlspecialchars((string) $value, ENT_Q
             <option value="site_files_read">Browse site directories and read supported text files</option>
             <option value="site_files_edit">Browse site directories and edit CSS or text files</option>
             <option value="manage_connections">Manage connections and issue credentials</option>
+            <option value="super_admin">Super Admin</option>
         </select>
     </label>
+    <p>Super Admin connections are tied to the signed-in ExpressionEngine account.</p>
     <label>Expires in days <input type="number" name="days" min="1" max="365" value="30" required></label>
     <button class="button" type="submit">Create</button>
 </form>
@@ -54,7 +56,9 @@ $esc = static function ($value) { return htmlspecialchars((string) $value, ENT_Q
                         <input type="hidden" name="csrf_token" value="<?= $esc(CSRF_TOKEN) ?>">
                         <input type="hidden" name="connection_id" value="<?= $esc($row['id']) ?>">
                         <label>New expiry in days <input type="number" name="days" min="1" max="365" value="30" required></label>
-                        <button class="button" type="submit" name="operation" value="rotate">Rotate</button>
+                        <?php if ($row['scope'] !== 'super_admin' || (int) $row['owner_member_id'] === $memberId): ?>
+                            <button class="button" type="submit" name="operation" value="rotate">Rotate</button>
+                        <?php endif ?>
                         <button class="button" type="submit" name="operation" value="revoke" formnovalidate>Revoke</button>
                     </form>
                 <?php endif ?>

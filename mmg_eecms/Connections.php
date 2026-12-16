@@ -5,11 +5,12 @@ namespace MMG\ExpressionEngineMcp;
 final class Connections
 {
     private const TABLE = 'mmg_mcp_connections';
-    private const METADATA = 'id, label, scope, created_at, expires_at, rotated_at, revoked_at';
+    private const METADATA = 'id, label, scope, created_at, expires_at, rotated_at, revoked_at, owner_member_id';
 
+    public const SUPER_ADMIN = 'super_admin';
     public const DELEGABLE_SCOPES = ['read', 'edit', 'manage_connections'];
     public const SCOPES = ['read', 'edit', 'manage_connections', 'edit_templates', 'files_read', 'files_upload',
-        'site_files_read', 'site_files_edit'];
+        'site_files_read', 'site_files_edit', self::SUPER_ADMIN];
 
     private $siteId;
 
@@ -31,6 +32,9 @@ final class Connections
         if (!hash_equals($row['secret_hash'], hash('sha256', $parts[1]))) {
             return null;
         }
+        if ($row['scope'] === self::SUPER_ADMIN && !$this->isActiveSuperAdmin((int) ($row['owner_member_id'] ?? 0))) {
+            return null;
+        }
         unset($row['secret_hash']);
         return $row;
     }
@@ -41,11 +45,14 @@ final class Connections
             ->order_by('id', 'asc')->limit(100, $offset)->get(self::TABLE)->result_array();
     }
 
-    public function create(string $label, string $scope, int $days): array
+    public function create(string $label, string $scope, int $days, ?int $ownerMemberId = null): array
     {
         $label = trim($label);
         if (!preg_match('/\A[^\p{C}]{1,80}\z/u', $label) || !in_array($scope, self::SCOPES, true)) {
             throw new \DomainException('Enter a label (1–80 characters) and a valid scope.');
+        }
+        if ($scope === self::SUPER_ADMIN && !$this->isActiveSuperAdmin($ownerMemberId ?? 0)) {
+            throw new \DomainException('Sign into ExpressionEngine as a Super Admin to create this connection.');
         }
         $id = bin2hex(random_bytes(16));
         $secret = $this->secret($id);
@@ -59,6 +66,9 @@ final class Connections
             'created_at' => $now,
             'expires_at' => $this->expiry($days, $now),
         ];
+        if ($scope === self::SUPER_ADMIN) {
+            $row['owner_member_id'] = $ownerMemberId;
+        }
         if (!ee()->db->insert(self::TABLE, $row)) {
             throw new \RuntimeException('Connection creation failed.');
         }
@@ -66,11 +76,15 @@ final class Connections
         return $row + ['token' => $secret];
     }
 
-    public function rotate(string $id, int $days, bool $allowPrivileged = true): array
+    public function rotate(string $id, int $days, bool $allowPrivileged = true, ?int $ownerMemberId = null): array
     {
         $old = $this->find($id);
         if (!$allowPrivileged && !in_array($old['scope'], self::DELEGABLE_SCOPES, true)) {
             throw new \DomainException('Rotate this connection in the ExpressionEngine control panel.');
+        }
+        if ($old['scope'] === self::SUPER_ADMIN
+            && ((int) $old['owner_member_id'] !== $ownerMemberId || !$this->isActiveSuperAdmin($ownerMemberId))) {
+            throw new \DomainException('Only the Super Admin who created this connection can rotate it.');
         }
         if ($old['revoked_at'] !== null) {
             throw new \DomainException('The connection has been revoked.');
@@ -100,6 +114,15 @@ final class Connections
             throw new \RuntimeException('Revocation failed.');
         }
         return ['id' => $id, 'revoked' => true];
+    }
+
+    private function isActiveSuperAdmin(int $memberId): bool
+    {
+        if ($memberId < 1) {
+            return false;
+        }
+        $member = ee('Model')->get('Member', $memberId)->first();
+        return $member && $member->isSuperAdmin() && !$member->isBanned() && !$member->isPending();
     }
 
     private function find(string $id): array

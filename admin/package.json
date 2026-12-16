@@ -1,7 +1,7 @@
 {
   "name": "mmg-eecms-settings",
   "private": true,
-  "version": "0.4.1",
+  "version": "0.5.0",
   "scripts": {
     "build": "tailwindcss -c tailwind.config.cjs -i ./src/admin.css -o ./build/admin.css --minify && esbuild ./src/main.jsx --bundle --minify --legal-comments=inline --outfile=./build/admin.js && node package-assets.cjs && node package-notices.cjs"
   },

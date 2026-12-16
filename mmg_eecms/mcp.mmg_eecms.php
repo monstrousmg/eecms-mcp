@@ -22,6 +22,7 @@ class Mmg_eecms_mcp
         }
         $base = rtrim(ee()->functions->fetch_site_index(false, false), '?&');
         $endpoint = $base . (strpos($base, '?') === false ? '?' : '&') . 'ACT=' . $action->getId();
+        $memberId = (int) ee()->session->userdata('member_id');
         $fresh = null;
         $error = null;
         $notice = null;
@@ -37,13 +38,13 @@ class Mmg_eecms_mcp
                         if (!is_string($label) || !is_string($scope) || $days === false) {
                             throw new \DomainException('Enter a label, scope, and expiration.');
                         }
-                        $fresh = $store->create($label, $scope, $days);
+                        $fresh = $store->create($label, $scope, $days, $memberId);
                         break;
                     case 'rotate':
                         if ($days === false || !is_string($id)) {
                             throw new \DomainException('Choose a connection and expiration.');
                         }
-                        $fresh = $store->rotate($id, $days);
+                        $fresh = $store->rotate($id, $days, true, $memberId);
                         break;
                     case 'revoke':
                         if (!is_string($id)) {
@@ -71,6 +72,7 @@ class Mmg_eecms_mcp
             'body' => $this->dashboard('connections', 'index', [
                 'formAction' => $formAction->compile(),
                 'endpoint' => $endpoint,
+                'memberId' => $memberId,
                 'rows' => $store->list($offset),
                 'offset' => $offset,
                 'fresh' => $fresh,

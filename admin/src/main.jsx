@@ -16,6 +16,7 @@ const scopes = [
   ['site_files_read', 'Read site files'],
   ['site_files_edit', 'Edit supported site files'],
   ['manage_connections', 'Manage connections'],
+  ['super_admin', 'Super Admin'],
 ];
 
 const sections = [
@@ -74,6 +75,7 @@ function ConnectionStatus({ row }) {
 
 function Connections({ data, urls, csrf }) {
   const [connectionAction, setConnectionAction] = useState(null);
+  const [selectedScope, setSelectedScope] = useState('read');
   const dismiss = () => setConnectionAction(null);
   const rotation = connectionAction?.mode === 'rotate';
   return <>
@@ -86,9 +88,12 @@ function Connections({ data, urls, csrf }) {
         <Hidden name="operation" value="create" />
         <div className="mmg-grid mmg-gap-4 sm:mmg-grid-cols-3">
           <Field label="Label">{id => <Input id={id} name="label" type="text" maxLength={80} required />}</Field>
-          <Field label="Scope">{id => <SelectField id={id} name="scope" current="read" items={scopes} />}</Field>
+          <Field label="Scope">{id => <SelectField id={id} name="scope" current="read" items={scopes} onChange={setSelectedScope} />}</Field>
           <Field label="Expires in days">{id => <Input id={id} name="days" type="number" min="1" max="365" defaultValue="30" required />}</Field>
         </div>
+        {selectedScope === 'super_admin' && <Notice>
+          This connection is tied to your ExpressionEngine account and grants access to all supported MCP tools and site settings.
+        </Notice>}
         <Actions>
           <Button asChild><a href={urls.connections}>Cancel</a></Button>
           <Button type="submit" variant="primary"><Plus className={iconClass} />Create connection</Button>
@@ -98,12 +103,15 @@ function Connections({ data, urls, csrf }) {
     <Section title="Existing connections">
       {data.rows.length ? <Table columns={[[ 'Connection' ], [ 'Scope' ], [ 'Expires (UTC)' ], [ 'Status' ], [ 'Actions', true ]]}>
         {data.rows.map(row => <Row key={row.id}>
-          <Cell><strong>{row.label}</strong><code className={dim}>{row.id}</code></Cell>
+          <Cell><strong>{row.label}</strong><code className={dim}>{row.id}</code>
+            {row.owner_member_id != null && <span className={dim}>Member #{row.owner_member_id}</span>}
+          </Cell>
           <Cell>{scopes.find(([value]) => value === row.scope)?.[1] ?? row.scope}</Cell>
           <Cell>{date.format(Number(row.expires_at) * 1000)}</Cell>
           <Cell><ConnectionStatus row={row} /></Cell>
           <Cell numeric>{row.revoked_at == null && <ActionMenu label={'Actions for ' + row.label} actions={[
-            { label: 'Rotate token', onSelect: () => setConnectionAction({ row, mode: 'rotate' }) },
+            ...(row.scope !== 'super_admin' || Number(row.owner_member_id) === data.memberId
+              ? [{ label: 'Rotate token', onSelect: () => setConnectionAction({ row, mode: 'rotate' }) }] : []),
             { label: 'Revoke connection', onSelect: () => setConnectionAction({ row, mode: 'revoke' }) },
           ]} />}</Cell>
         </Row>)}
